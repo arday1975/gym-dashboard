@@ -222,7 +222,8 @@ function HealthGuide({ onClose }) {
 
       <${Step} n="7" title="Send it to the app">
         <p>Add <b>Get Contents of URL</b>. Tap the URL box and paste:</p>
-        <${Copy} label="URL" value=${url} />
+        <${Copy} label="URL (key built in, no header needed)" value=${url + '?apikey=' + SUPABASE_KEY} />
+        <${Copy} label="URL (plain)" value=${url} />
         <p>Tap <b>Show More</b> (the arrow ›):</p>
         <ul>
           <li><b>Method</b> → <b>POST</b></li>
