@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app on your phone so it opens with no signal.
 // Bump VERSION whenever the app files change.
-const VERSION = 'gym-v3';
+const VERSION = 'gym-v3.1';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/store.js', './js/logic.js', './js/util.js', './js/ui.js', './js/workout.js', './js/library.js', './js/progress.js', './js/health.js', './js/seed.js', './js/config.js',

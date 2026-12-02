@@ -217,7 +217,7 @@ function HealthGuide({ onClose }) {
           <tr><td>Total Fat</td><td><b>fat</b></td></tr>
           <tr><td>Carbohydrates</td><td><b>carbs</b></td></tr>
         </table>
-        <p class="sub">Tip: press and hold an action → <b>Duplicate</b> to copy it, then change it.</p>
+        <p class="sub">Add each action fresh from the search bar. Don't use Duplicate: copies keep pointing at the first Health Samples, so the numbers would come out wrong.</p>
       <//>
 
       <${Step} n="7" title="Send it to the app">
