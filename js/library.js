@@ -49,7 +49,7 @@ export function LibraryTab() {
           <div class="group-label">${m}</div>
           <div class="list">
             ${byMuscle[m].map((e) => html`
-              <button class="row" key=${e.id} onClick=${() => setEditEx(e.id)}>
+              <button class="row" key=${e.id} onClick=${() => window.dispatchEvent(new CustomEvent('open-exercise', { detail: e.id }))}>
                 <span class="row-main"><b>${e.name}</b>
                   <small>${fmtW(L.currentNumbers(e).w)}kg · ${e.repMin === e.repMax ? e.repMax : `${e.repMin}–${e.repMax}`} reps${e.unilateral ? ' · L/R' : ''}</small></span>
                 <${Icon} name="right" size=${18} />

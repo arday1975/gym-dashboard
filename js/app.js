@@ -4,6 +4,7 @@ import * as L from './logic.js';
 import { Icon, DialogHost, ToastHost, confirmDialog, toast } from './ui.js';
 import { WorkoutScreen, RestTimer } from './workout.js';
 import { LibraryTab } from './library.js';
+import { ProgressTab, ExerciseProgress } from './progress.js';
 import { todayStr, addDays, dayShort, niceDate, niceDateLong, relDay, fmtW, fmtSet, parseDate, dateStr, MONTHS_LONG } from './util.js';
 
 function useStore() {
@@ -17,6 +18,8 @@ function App() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState(() => sessionStorage.getItem('gym.tab') || 'today');
   const [openSession, setOpenSession] = useState(null);
+  const [exDetail, setExDetail] = useState(null);
+  useEffect(() => { const f = (e) => setExDetail(e.detail); window.addEventListener('open-exercise', f); return () => window.removeEventListener('open-exercise', f); }, []);
   useEffect(() => { store.initAuth().finally(() => setReady(true)); }, []);
   useEffect(() => { try { sessionStorage.setItem('gym.tab', tab); } catch {} }, [tab]);
   // re-render at midnight / when coming back to the app so "today" is right
@@ -37,6 +40,7 @@ function App() {
       <main class="main">
         ${tab === 'today' && html`<${TodayTab} open=${open} />`}
         ${tab === 'calendar' && html`<${CalendarTab} open=${open} />`}
+        ${tab === 'progress' && html`<${ProgressTab} openExercise=${setExDetail} />`}
         ${tab === 'library' && html`<${LibraryTab} />`}
         ${tab === 'settings' && html`<${SettingsTab} />`}
       </main>
@@ -46,10 +50,11 @@ function App() {
         </button>`}
       <${RestTimer} />
       <nav class="tabbar">
-        ${[['today', 'home', 'Today'], ['calendar', 'cal', 'Calendar'], ['library', 'lib', 'Library'], ['settings', 'cog', 'Settings']].map(([id, icon, label]) => html`
+        ${[['today', 'home', 'Today'], ['calendar', 'cal', 'Calendar'], ['progress', 'chart', 'Progress'], ['library', 'lib', 'Library'], ['settings', 'cog', 'Settings']].map(([id, icon, label]) => html`
           <button class=${tab === id ? 'on' : ''} onClick=${() => setTab(id)}><${Icon} name=${icon} /><span>${label}</span></button>`)}
       </nav>
       ${openSession && html`<${WorkoutScreen} sessionId=${openSession} onClose=${() => setOpenSession(null)} />`}
+      ${exDetail && html`<${ExerciseProgress} id=${exDetail} onClose=${() => setExDetail(null)} />`}
       <${DialogHost} />
       <${ToastHost} />
     </div>`;
@@ -352,9 +357,9 @@ function SettingsTab() {
 
       <div class="group-label">Coming next</div>
       <div class="card-plain muted">
-        <p>Stage 2: progress graphs, PB alerts, weekly volume, bodyweight.<br />Stage 3: steps & nutrition from Apple Health / Cronometer.</p>
+        <p>Stage 3: steps & nutrition from Apple Health / Cronometer.</p>
       </div>
-      <p class="hint center">Gym Dashboard · v1</p>
+      <p class="hint center">Gym Dashboard · v2</p>
     </div>`;
 }
 

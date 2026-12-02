@@ -23,6 +23,7 @@ const P = {
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
   note: 'M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6',
+  chart: 'M4 4v16h16M8 15l3-4 3 2 5-6',
   flame: 'M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z',
 };
 export const Icon = ({ name, size = 22, stroke = 2, cls = '' }) => html`

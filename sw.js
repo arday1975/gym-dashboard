@@ -1,10 +1,10 @@
 // Offline support: keeps a copy of the app on your phone so it opens with no signal.
 // Bump VERSION whenever the app files change.
-const VERSION = 'gym-v1';
+const VERSION = 'gym-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/store.js', './js/logic.js', './js/util.js', './js/ui.js', './js/workout.js', './js/library.js', './js/seed.js', './js/config.js',
-  './vendor/preact-htm.js', './vendor/supabase.js',
+  './js/app.js', './js/store.js', './js/logic.js', './js/util.js', './js/ui.js', './js/workout.js', './js/library.js', './js/progress.js', './js/seed.js', './js/config.js',
+  './vendor/preact-htm.js', './vendor/supabase.js', './vendor/chart.js',
   './vendor/fonts/barlow-condensed-latin-600-normal.woff2', './vendor/fonts/barlow-condensed-latin-700-normal.woff2', './vendor/fonts/barlow-condensed-latin-800-normal.woff2',
   './icons/apple-touch-icon.png', './icons/icon-192.png',
 ];

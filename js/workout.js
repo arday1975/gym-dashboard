@@ -5,6 +5,7 @@ import * as L from './logic.js';
 import { Icon, confirmDialog, toast, useNow } from './ui.js';
 import { fmtW, fmtSet, num, setReps, niceDate, relDay, fmtDuration, niceDateLong } from './util.js';
 import { ExercisePicker } from './library.js';
+import { bestPB, PB_MIN_REPS } from './progress.js';
 
 // ---------- rest timer (global, survives app reloads) ----------
 const REST_KEY = 'gym.restEnd';
@@ -63,6 +64,22 @@ export function RestTimer() {
         <button class="chip strong" onClick=${() => setRestEnd(0)}>${done ? 'OK' : 'Skip'}</button>
       </div>
     </div>`;
+}
+
+// ---------- PB celebration ----------
+function celebratePB(name, w, prev) {
+  try { navigator.vibrate?.([80, 60, 80, 60, 200]); } catch {}
+  const el = document.createElement('div');
+  el.className = 'pb-pop';
+  const t = document.createElement('div'); t.className = 'pb-pop-in';
+  const a = document.createElement('div'); a.className = 'pb-trophy'; a.textContent = '🏆';
+  const b = document.createElement('div'); b.className = 'pb-head'; b.textContent = 'NEW PB';
+  const c = document.createElement('div'); c.className = 'pb-sub'; c.textContent = `${name} · ${fmtW(w)} kg${prev ? `  (was ${fmtW(prev)})` : ''}`;
+  t.append(a, b, c); el.append(t);
+  for (let i = 0; i < 28; i++) { const p = document.createElement('i'); p.style.setProperty('--x', `${Math.random() * 100}%`); p.style.setProperty('--d', `${0.6 + Math.random() * 0.9}s`); p.style.setProperty('--c', ['#ffc53d', '#ff5a1f', '#3ddc84', '#4f9dde', '#fff'][i % 5]); el.append(p); }
+  el.onclick = () => el.remove();
+  document.body.append(el);
+  setTimeout(() => el.remove(), 2600);
 }
 
 // ---------- workout screen ----------
@@ -157,7 +174,17 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
   const toggleDone = (si) => {
     const wasDone = entry.sets[si].done;
     update((s) => { s.entries[index].sets[si].done = !wasDone; });
-    if (!wasDone && ses.status === 'active') { unlockAudio(); startRest(); }
+    if (!wasDone) {
+      if (ses.status === 'active') { unlockAudio(); startRest(); }
+      // PB check: heaviest weight for 5+ reps, beating history and earlier sets today
+      const s = entry.sets[si];
+      const w = num(s.w) || 0;
+      if (setReps(s, uni) >= PB_MIN_REPS && w > 0) {
+        let best = bestPB(ex, ses.id);
+        ses.entries.forEach((e2, ei) => { if (e2.exerciseId === ex.id) e2.sets.forEach((x, xi) => { if (x.done && !(ei === index && xi === si) && setReps(x, uni) >= PB_MIN_REPS) best = Math.max(best, num(x.w) || 0); }); });
+        if (w > best) celebratePB(ex.name, w, best);
+      }
+    }
   };
   const cycleRir = (si) => {
     const order = [null, 0, 1, 2, 3, 4];
@@ -179,7 +206,7 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
     <section class="ex-card">
       <div class="ex-head">
         <div>
-          <h3>${ex.name}</h3>
+          <h3><button class="ex-name" onClick=${() => window.dispatchEvent(new CustomEvent('open-exercise', { detail: ex.id }))}>${ex.name}</button></h3>
           <div class="ex-meta">
             ${range && html`<span>${range}</span>`}
             ${uni && html`<span class="tag">L / R</span>`}
