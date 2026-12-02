@@ -236,11 +236,11 @@ function HealthGuide({ onClose }) {
           <tr><th>Field type</th><th>Key</th><th>Value</th></tr>
           <tr><td>Text</td><td><code>p_token</code></td><td>paste your key from step 1</td></tr>
           <tr><td>Text</td><td><code>p_date</code></td><td>variable <b>day</b></td></tr>
-          <tr><td>Number</td><td><code>p_steps</code></td><td>variable <b>steps</b></td></tr>
-          <tr><td>Number</td><td><code>p_kcal</code></td><td>variable <b>kcal</b></td></tr>
-          <tr><td>Number</td><td><code>p_protein</code></td><td>variable <b>protein</b></td></tr>
-          <tr><td>Number</td><td><code>p_fat</code></td><td>variable <b>fat</b></td></tr>
-          <tr><td>Number</td><td><code>p_carbs</code></td><td>variable <b>carbs</b></td></tr>
+          <tr><td>Text</td><td><code>p_steps</code></td><td>variable <b>steps</b></td></tr>
+          <tr><td>Text</td><td><code>p_kcal</code></td><td>variable <b>kcal</b></td></tr>
+          <tr><td>Text</td><td><code>p_protein</code></td><td>variable <b>protein</b></td></tr>
+          <tr><td>Text</td><td><code>p_fat</code></td><td>variable <b>fat</b></td></tr>
+          <tr><td>Text</td><td><code>p_carbs</code></td><td>variable <b>carbs</b></td></tr>
         </table>
         <p class="sub">To put a variable in a box, tap the box, then tap the variable name in the bar above the keyboard (or <i>Select Variable</i>).</p>
         ${token && html`<${Copy} label="Your key (for p_token)" value=${token} />`}
