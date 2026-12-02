@@ -5,6 +5,7 @@ import { Icon, DialogHost, ToastHost, confirmDialog, toast } from './ui.js';
 import { WorkoutScreen, RestTimer } from './workout.js';
 import { LibraryTab } from './library.js';
 import { ProgressTab, ExerciseProgress } from './progress.js';
+import { HealthCards, HealthSettings } from './health.js';
 import { todayStr, addDays, dayShort, niceDate, niceDateLong, relDay, fmtW, fmtSet, parseDate, dateStr, MONTHS_LONG } from './util.js';
 
 function useStore() {
@@ -178,6 +179,8 @@ function TodayTab({ open }) {
           </div>`; })}
       </div>
 
+      <${HealthCards} />
+
       ${recent.length > 0 && html`
         <div class="section-label">Recent</div>
         <div class="list">
@@ -338,6 +341,8 @@ function SettingsTab() {
           <button class=${'chip' + (s.restSeconds === sec ? ' strong' : '')} onClick=${() => store.saveSettings({ restSeconds: sec })}>${sec % 60 ? `${Math.floor(sec / 60)}:30` : `${sec / 60} min`}</button>`)}
       </div>
 
+      <${HealthSettings} />
+
       <div class="group-label">Your data</div>
       <div class="card-plain">
         <p><b>Where it's stored:</b> on this device (so it works with no signal) and in your Supabase database online, which keeps your phone and laptop in sync.</p>
@@ -355,11 +360,7 @@ function SettingsTab() {
         ${!store.DEMO && html`<button class="btn outline" onClick=${async () => { if (await confirmDialog({ title: 'Sign out?', message: 'Your data stays safe online. Sign back in any time.', ok: 'Sign out' })) store.signOut(); }}>Sign out</button>`}
       </div>
 
-      <div class="group-label">Coming next</div>
-      <div class="card-plain muted">
-        <p>Stage 3: steps & nutrition from Apple Health / Cronometer.</p>
-      </div>
-      <p class="hint center">Gym Dashboard · v2</p>
+      <p class="hint center">Gym Dashboard · v3</p>
     </div>`;
 }
 
