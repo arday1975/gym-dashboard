@@ -37,4 +37,12 @@ A personal fitness PWA for one user. It uses a dark gym style and is built mainl
 - Open issue at handover: kcal arrived as 0. This is likely Cronometer's Health permissions or Cronometer not having synced yet.
 
 ## Status
-Stages 1–3 are done and working: gym tracker, progress/PBs/bodyweight, and health sync. Next: whatever ideas the owner brings.
+Stages 1–3 are done and working: gym tracker, progress/PBs/bodyweight, and health sync.
+
+## Next: Update 4 (the owner picked these 5 features)
+1. **"Beat last time" targets.** Each set shows the number to beat, e.g. "59kg × 6 to beat last week" (+1 rep, or +weight once at the top of the rep range).
+2. **Stall detector.** Flag an exercise with no progress in top weight or reps for 3+ weeks and suggest a fix (drop the weight about 10% and build back, change the rep range, or swap the exercise).
+3. **Workout summary.** When a session is finished, show a card with duration, PBs hit, and volume compared with the last session of the same routine.
+4. **Swap an exercise.** Mid-workout, replace one exercise with another for this session only. The routine itself stays unchanged.
+5. **Bulk/cut tracker.** Set a goal weight and direction on the bodyweight screen. Show the weekly rate of change (from the 7-day average) and whether they're on pace.
+Build all 5 in one go, test with Playwright (`?demo`), bump the sw.js VERSION, push to main, then give the owner a short plain-English "what's new" list.
