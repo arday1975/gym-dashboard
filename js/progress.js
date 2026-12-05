@@ -151,6 +151,12 @@ export function ExerciseProgress({ id, onClose }) {
         <div class="tile"><span>Best est. 1RM</span><b>${bestE ? fmtW(Math.round(bestE)) : '–'}<small>kg</small></b><em>${hist.length} session${hist.length === 1 ? '' : 's'} logged</em></div>
       </div>
 
+      ${(() => { const st = L.stallInfo(ex); return st && html`
+        <div class="stall-card">
+          <div class="stall-head">⚠ Stalled for ${st.weeks} weeks</div>
+          <p>No new best since ${niceDate(st.since)} (${fmtW(st.bestW)} kg × ${st.bestR}). Try one:</p>
+          <ol>${L.stallTips(ex, st).map((t) => html`<li>${t}</li>`)}</ol>
+        </div>`; })()}
       <div class="seg metric">${METRICS.map(([k, label]) => html`<button class=${metric === k ? 'on' : ''} onClick=${() => setMetric(k)}>${label}</button>`)}</div>
       <div class="chart-card">
         <div class="chart-head">
@@ -270,6 +276,8 @@ function Bodyweight() {
   // compare against the average a week ago
   const weekAgoI = entries.findLastIndex?.((e) => daysBetween(e.date, latest?.date || todayStr()) >= 7) ?? -1;
   const delta = latest && weekAgoI >= 0 ? Math.round((latestAvg - avg[weekAgoI]) * 10) / 10 : null;
+  // weekly rate of change of the 7-day average, scaled to exactly 7 days
+  const rate = latest && weekAgoI >= 0 ? (latestAvg - avg[weekAgoI]) / daysBetween(entries[weekAgoI].date, latest.date) * 7 : null;
 
   return html`
     <div class="chart-card">
@@ -281,6 +289,7 @@ function Bodyweight() {
         <div class="tile"><span>7-day average</span><b>${latestAvg ? fmtW(latestAvg) : '–'}<small>kg</small></b>
           <em>${delta != null ? `${delta > 0 ? '▲ +' : delta < 0 ? '▼ ' : ''}${fmtW(delta)} kg vs last week` : ''}</em></div>
       </div>
+      <${BodyGoal} latestAvg=${latestAvg} rate=${rate} />
       <div class="bw-log">
         <input class="num big" inputmode="decimal" placeholder=${latest ? fmtW(latest.kg) : 'kg'} value=${val} onInput=${(e) => setVal(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && save()} aria-label="Bodyweight in kg" />
         <input class="date-in" type="date" value=${date} max=${todayStr()} onChange=${(e) => setDate(e.target.value || todayStr())} aria-label="Date" />
@@ -321,6 +330,15 @@ export function ProgressTab({ openExercise }) {
       <${WeeklyVolume} />
       <${Bodyweight} />
 
+      ${(() => { const stalled = L.stalledExercises(); return stalled.length > 0 && html`
+        <div class="section-label">Needs a change ⚠</div>
+        <div class="list">${stalled.map(({ ex, info }) => html`
+          <button class="row" key=${ex.id} onClick=${() => openExercise(ex.id)}>
+            <span class="pb-dot stall-dot">⚠</span>
+            <span class="row-main"><b>${ex.name}</b><small>No progress for ${info.weeks} weeks · try ${fmtW(info.drop)} kg and build back</small></span>
+            <${Icon} name="right" size=${18} />
+          </button>`)}</div>`; })()}
+
       <div class="section-label">Recent PBs 🏆</div>
       ${recentPBs.length === 0
         ? html`<p class="hint">Beat your heaviest weight for ${PB_MIN_REPS}+ reps on any exercise and it shows up here.</p>`
@@ -344,4 +362,80 @@ export function ProgressTab({ openExercise }) {
           </button>`; })}
       </div>
     </div>`;
+}
+
+// ---------- Update 4: bulk / cut tracker ----------
+const PACES = { bulk: [0.15, 0.25, 0.5], cut: [0.25, 0.5, 0.75, 1], maintain: [] };
+const DEFAULT_PACE = { bulk: 0.25, cut: 0.5, maintain: 0 };
+
+export function paceStatus(goal, rate, avgNow) {
+  if (!goal || rate == null) return null;
+  const r = Math.round(rate * 100) / 100;
+  const toGo = goal.kg ? Math.round((goal.kg - avgNow) * 10) / 10 : null;
+  if (goal.dir === 'maintain') {
+    if (Math.abs(r) <= 0.2) return { cls: 'good', text: 'Holding steady ✓', tip: 'Weight is stable. Keep doing what you’re doing.' };
+    return r > 0 ? { cls: 'warn', text: 'Creeping up', tip: 'Trim a little (about 200 kcal a day).' } : { cls: 'warn', text: 'Drifting down', tip: 'Add a little food (about 200 kcal a day).' };
+  }
+  const sign = goal.dir === 'bulk' ? 1 : -1;
+  if (toGo != null && toGo * sign <= 0) return { cls: 'good', text: 'Goal reached 🎉', tip: 'Set a new goal or switch to maintain.' };
+  const want = goal.rate || DEFAULT_PACE[goal.dir];
+  const got = r * sign; // progress in the right direction, kg/week
+  let res;
+  if (got < want * 0.5) res = { cls: 'warn', text: 'Behind pace', tip: goal.dir === 'bulk' ? 'Eat a bit more (about +200 kcal a day).' : 'Trim a bit more (about −200 kcal a day) or add steps.' };
+  else if (got > want * 1.6) res = { cls: 'warn', text: 'Too fast', tip: goal.dir === 'bulk' ? 'Ease off a little to keep fat gain down.' : 'Eat a little more to protect your muscle.' };
+  else res = { cls: 'good', text: 'On pace ✓', tip: goal.dir === 'bulk' ? 'Nice steady gain.' : 'Nice steady loss.' };
+  if (toGo != null && got > 0.05) res.eta = Math.ceil(Math.abs(toGo) / got);
+  res.toGo = toGo;
+  return res;
+}
+
+function BodyGoal({ latestAvg, rate }) {
+  const goal = store.settings().bwGoal || null;
+  const [edit, setEdit] = useState(false);
+  const [f, setF] = useState(null);
+  const open = () => { setF({ dir: goal?.dir || 'bulk', kg: goal?.kg ?? '', rate: goal?.rate ?? DEFAULT_PACE[goal?.dir || 'bulk'] }); setEdit(true); };
+  const save = () => {
+    const kg = num(String(f.kg).replace(',', '.'));
+    if (f.dir !== 'maintain' && (!kg || kg < 20 || kg > 400)) { toast('Enter a goal weight in kg', 'bad'); return; }
+    store.saveSettings({ bwGoal: { dir: f.dir, kg: kg || null, rate: f.dir === 'maintain' ? 0 : f.rate, setOn: todayStr() } });
+    setEdit(false); toast('Goal saved', 'good');
+  };
+  const clear = async () => {
+    if (!(await confirmDialog({ title: 'Remove goal?', message: 'Your weigh-ins are kept.', ok: 'Remove', danger: true }))) return;
+    const s = { ...store.settings() }; delete s.bwGoal; store.put('settings', s); setEdit(false);
+  };
+
+  if (edit) return html`
+    <div class="goal-box">
+      <div class="seg">${['bulk', 'cut', 'maintain'].map((d) => html`<button class=${f.dir === d ? 'on' : ''} onClick=${() => setF({ ...f, dir: d, rate: DEFAULT_PACE[d] })}>${d[0].toUpperCase() + d.slice(1)}</button>`)}</div>
+      ${f.dir !== 'maintain' && html`
+        <label class="field"><span>Goal weight (kg)</span><input inputmode="decimal" value=${f.kg} placeholder=${latestAvg ? fmtW(latestAvg) : 'kg'} onInput=${(e) => setF({ ...f, kg: e.target.value })} aria-label="Goal weight" /></label>
+        <div class="field"><span>Target pace (kg per week)</span>
+          <div class="chips-wrap">${PACES[f.dir].map((p) => html`<button class=${'chip' + (f.rate === p ? ' strong' : '')} onClick=${() => setF({ ...f, rate: p })}>${f.dir === 'bulk' ? '+' : '−'}${p}</button>`)}</div>
+        </div>
+        <p class="hint small">${f.dir === 'bulk' ? 'A lean bulk is usually +0.25 kg a week.' : 'A steady cut is usually −0.5 kg a week.'}</p>`}
+      <div class="btn-row goal-actions">
+        ${goal && html`<button class="btn ghost danger-text" onClick=${clear}>Remove</button>`}
+        <button class="btn ghost" onClick=${() => setEdit(false)}>Cancel</button>
+        <button class="btn primary" onClick=${save}>Save goal</button>
+      </div>
+    </div>`;
+
+  if (!goal) return html`<button class="btn wide outline goal-set" onClick=${open}><${Icon} name="flame" size=${18} /> Set a bulk / cut goal</button>`;
+
+  const st = paceStatus(goal, rate, latestAvg);
+  const dirName = goal.dir === 'bulk' ? 'Bulking' : goal.dir === 'cut' ? 'Cutting' : 'Maintaining';
+  return html`
+    <button class=${'goal-box show ' + (st?.cls || '')} onClick=${open} aria-label="Edit goal">
+      <div class="goal-top">
+        <span class="goal-dir">${dirName}${goal.kg ? html` → <b>${fmtW(goal.kg)} kg</b>` : ''}</span>
+        ${st && html`<span class=${'goal-status ' + st.cls}>${st.text}</span>`}
+      </div>
+      <div class="goal-nums">
+        <span><b>${rate == null ? '–' : `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${fmtW(Math.abs(Math.round(rate * 100) / 100))}`}</b> kg/week now</span>
+        ${goal.dir !== 'maintain' && html`<span>target ${goal.dir === 'bulk' ? '+' : '−'}${fmtW(goal.rate)}</span>`}
+        ${st?.toGo != null && goal.dir !== 'maintain' && st.text !== 'Goal reached 🎉' && html`<span>${fmtW(Math.abs(st.toGo))} kg to go${st.eta ? ` · ~${st.eta} wk` : ''}</span>`}
+      </div>
+      <div class="goal-tip">${rate == null ? 'Log weigh-ins for at least a week to see your rate.' : st?.tip}</div>
+    </button>`;
 }

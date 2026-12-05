@@ -87,6 +87,7 @@ export function WorkoutScreen({ sessionId, onClose }) {
   const ses = store.get(sessionId);
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState(null);
+  const [swapping, setSwapping] = useState(null); // index of the exercise being swapped
   const now = useNow(1000);
   if (!ses) return null;
   const editing = ses.status === 'done';
@@ -109,8 +110,8 @@ export function WorkoutScreen({ sessionId, onClose }) {
     }
     update((s) => { s.status = 'done'; s.finishedAt = Date.now(); });
     setRestEnd(0);
-    toast(`Workout saved 💪  ${st.sets} sets · ${st.volume.toLocaleString()} kg moved`, 'good');
     onClose();
+    window.dispatchEvent(new CustomEvent('workout-summary', { detail: ses.id }));
   };
 
   const discard = async () => {
@@ -122,6 +123,19 @@ export function WorkoutScreen({ sessionId, onClose }) {
     update((s) => { s.entries.push(L.newEntry(ex)); });
     setPicking(false);
     setTimeout(() => document.querySelector('.ex-card:last-of-type')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+
+  const swapExercise = async (ex) => {
+    const i = swapping;
+    const old = ses.entries[i];
+    setSwapping(null);
+    if (old.sets.some((x) => x.done)) {
+      const ok = await confirmDialog({ title: 'Swap exercise?', message: 'Sets you already ticked on this exercise will be replaced.', ok: 'Swap' });
+      if (!ok) return;
+    }
+    const oldEx = L.exercise(old.exerciseId);
+    update((s) => { s.entries[i] = { ...L.newEntry(ex), swappedFrom: old.swappedFrom || old.exerciseId }; });
+    toast(`Swapped ${oldEx?.name || 'exercise'} → ${ex.name} (today only)`, 'good');
   };
 
   const elapsed = editing ? null : fmtDuration((now - ses.startedAt) / 1000);
@@ -149,7 +163,7 @@ export function WorkoutScreen({ sessionId, onClose }) {
           </div>`}
         ${ses.entries.map((entry, i) => html`
           <${ExerciseCard} key=${entry.exerciseId + i} entry=${entry} index=${i} ses=${ses} update=${update}
-            menuOpen=${menu === i} setMenu=${(v) => setMenu(v ? i : null)} />`)}
+            menuOpen=${menu === i} setMenu=${(v) => setMenu(v ? i : null)} onSwap=${() => { setMenu(null); setSwapping(i); }} />`)}
         <button class="btn wide outline" onClick=${() => setPicking(true)}><${Icon} name="plus" /> Add exercise</button>
         <label class="notes">
           <span><${Icon} name="note" size=${18} /> Session notes</span>
@@ -159,14 +173,23 @@ export function WorkoutScreen({ sessionId, onClose }) {
         <button class="btn wide ghost danger-text" onClick=${discard}><${Icon} name="trash" size=${18} /> ${editing ? 'Delete workout' : 'Discard workout'}</button>
       </div>
       ${picking && html`<${ExercisePicker} title="Add exercise" exclude=${ses.entries.map((e) => e.exerciseId)} onPick=${addExercise} onClose=${() => setPicking(false)} />`}
+      ${swapping != null && ses.entries[swapping] && html`<${ExercisePicker} title=${`Swap ${L.exercise(ses.entries[swapping].exerciseId)?.name || 'exercise'}`}
+        firstMuscle=${L.exercise(ses.entries[swapping].exerciseId)?.muscle} exclude=${ses.entries.map((e) => e.exerciseId)} onPick=${swapExercise} onClose=${() => setSwapping(null)} />`}
     </div>`;
 }
 
-function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
+function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu, onSwap }) {
   const ex = L.exercise(entry.exerciseId);
   if (!ex) return null;
   const last = L.lastPerformance(ex.id, ses.id, ses.date);
   const heavier = L.shouldGoHeavier(ex, last);
+  const stall = !last || ses.status !== 'active' ? null : L.stallInfo(ex, ses.date);
+  const swappedFrom = entry.swappedFrom ? L.exercise(entry.swappedFrom) : null;
+  const showStall = async () => {
+    const tips = L.stallTips(ex, stall);
+    const ok = await confirmDialog({ title: `Stalled ${stall.weeks} weeks`, message: `No new best on ${ex.name} since ${niceDate(stall.since)}. Try one of these:\n\n1. ${tips[0]}\n2. ${tips[1]}\n3. ${tips[2]}`, ok: `Drop to ${fmtW(stall.drop)} kg`, cancel: 'Not now' });
+    if (ok) update((s) => { s.entries[index].sets.forEach((x) => { if (!x.done) x.w = stall.drop; }); });
+  };
   const uni = ex.unilateral;
   const range = ex.repMin && ex.repMax ? (ex.repMin === ex.repMax ? `${ex.repMax} reps` : `${ex.repMin}–${ex.repMax} reps`) : '';
 
@@ -211,6 +234,8 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
             ${range && html`<span>${range}</span>`}
             ${uni && html`<span class="tag">L / R</span>`}
             ${heavier && html`<span class="tag hot"><${Icon} name="up" size=${12} stroke=${3} /> Go heavier</span>`}
+            ${stall && html`<button class="tag stall" onClick=${showStall}>⚠ Stalled ${stall.weeks}w</button>`}
+            ${swappedFrom && html`<span class="tag">Swapped from ${swappedFrom.name}</span>`}
           </div>
         </div>
         <button class="icon-btn" onClick=${() => setMenu(!menuOpen)} aria-label="Exercise options"><${Icon} name="more" /></button>
@@ -219,6 +244,7 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
         <div class="ex-menu">
           <button onClick=${() => move(-1)}><${Icon} name="up" size=${16} /> Move up</button>
           <button onClick=${() => move(1)}><${Icon} name="down" size=${16} /> Move down</button>
+          <button onClick=${onSwap}><${Icon} name="swap" size=${16} /> Swap (today only)</button>
           <button class="danger-text" onClick=${removeEx}><${Icon} name="x" size=${16} /> Remove</button>
         </div>`}
       <div class="last-line">
@@ -232,6 +258,10 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
         ${entry.sets.map((s, si) => {
           const prev = last?.sets[si];
           const beat = beats(s, prev);
+          const base = prev || (last ? last.sets[last.sets.length - 1] : L.startingSet(ex));
+          const tgt = L.targetFor(ex, base);
+          const tgtText = tgt && `${fmtW(tgt.w)}kg × ${uni ? `${tgt.rL}L/${tgt.rR}R` : tgt.r}`;
+          const fillTarget = () => update((x) => { const st = x.entries[index].sets[si]; st.w = tgt.w; if (uni) { st.rL = tgt.rL; st.rR = tgt.rR; } else st.r = tgt.r; });
           return html`
             <div class=${'sg-n' + (s.done ? ' done' : '')}>${si + 1}</div>
             <div class="sg-prev">${prev ? fmtSet(prev, uni) : '—'}</div>
@@ -245,7 +275,13 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
               : html`<input class=${'num' + (s.done ? ' done' : '')} inputmode="numeric" value=${s.r ?? ''} aria-label=${`Set ${si + 1} reps`}
                   onFocus=${(e) => e.target.select()} onInput=${(e) => setField(si, 'r', e.target.value)} />`}
             <button class=${'rir' + (s.rir != null ? ' set' : '')} onClick=${() => cycleRir(si)} aria-label="Reps left in tank">${s.rir == null ? '–' : s.rir === 4 ? '4+' : s.rir}</button>
-            <button class=${'tick' + (s.done ? ' on' : '') + (beat ? ' beat' : '')} onClick=${() => toggleDone(si)} aria-label="Set done"><${Icon} name="check" size=${20} stroke=${3} /></button>`;
+            <button class=${'tick' + (s.done ? ' on' : '') + (beat ? ' beat' : '')} onClick=${() => toggleDone(si)} aria-label="Set done"><${Icon} name="check" size=${20} stroke=${3} /></button>
+            ${tgt && html`<div class="sg-target">
+              ${s.done && beat
+                ? html`<span class="tg-done">✓ Beat it</span>`
+                : html`<button class=${'tg-btn' + (s.done ? ' missed' : '')} onClick=${fillTarget} disabled=${s.done} title="Tap to fill in">
+                    🎯 <b>${tgtText}</b> to beat ${last ? 'last time' : 'your start'}${tgt.heavier ? ' · weight up' : ''}</button>`}
+            </div>`}`;
         })}
       </div>
       <div class="ex-foot">
@@ -254,4 +290,53 @@ function ExerciseCard({ entry, index, ses, update, menuOpen, setMenu }) {
         ${entry.sets.some((s, si) => beats(s, last?.sets[si])) && html`<span class="beat-note"><${Icon} name="flame" size=${14} /> Beat last time</span>`}
       </div>
     </section>`;
+}
+
+// ---------- Update 4: workout summary (shown after Finish) ----------
+export function WorkoutSummary({ sessionId, onClose, onOpen }) {
+  const ses = store.get(sessionId);
+  if (!ses) return null;
+  const st = L.sessionStats(ses);
+  const prevSes = L.previousOfRoutine(ses);
+  const pst = prevSes ? L.sessionStats(prevSes) : null;
+  const dur = ses.finishedAt && ses.startedAt ? (ses.finishedAt - ses.startedAt) / 1000 : null;
+  const pbs = [];
+  let beaten = 0, compared = 0;
+  for (const e of ses.entries || []) {
+    const ex = L.exercise(e.exerciseId); if (!ex) continue;
+    const done = (e.sets || []).filter((s) => s.done);
+    if (!done.length) continue;
+    const top = Math.max(0, ...done.filter((s) => setReps(s, ex.unilateral) >= PB_MIN_REPS).map((s) => num(s.w) || 0));
+    const before = bestPB(ex, ses.id);
+    if (top > 0 && top > before) pbs.push({ ex, w: top, prev: before });
+    const last = L.lastPerformance(ex.id, ses.id, ses.date);
+    if (last) {
+      compared++;
+      if (done.some((s, i) => { const p = last.sets[i]; if (!p) return false; const w = num(s.w) || 0, pw = num(p.w) || 0; return w > pw || (w === pw && setReps(s, ex.unilateral) > setReps(p, ex.unilateral)); })) beaten++;
+    }
+  }
+  const dv = pst && pst.volume ? Math.round(((st.volume - pst.volume) / pst.volume) * 100) : null;
+  return html`
+    <div class="dialog-backdrop" onClick=${onClose}>
+      <div class="dialog summary" onClick=${(e) => e.stopPropagation()} style=${{ '--rt': L.routineColor(ses.routineId) }}>
+        <div class="sum-eyebrow">Workout complete 💪</div>
+        <h3>${L.routineName(ses.routineId)}</h3>
+        <div class="tiles">
+          <div class="tile"><span>Duration</span><b>${dur ? fmtDuration(dur) : '–'}</b><em>${st.exercises} exercises · ${st.sets} sets</em></div>
+          <div class="tile"><span>Volume</span><b>${(st.volume / 1000).toFixed(1)}<small>t</small></b>
+            <em class=${dv == null ? '' : dv >= 0 ? 'up' : 'down'}>${dv == null ? 'first time on this routine' : `${dv >= 0 ? '▲ +' : '▼ −'}${Math.abs(dv)}% vs last time`}</em></div>
+        </div>
+        ${pst && html`<p class="sum-line">${st.volume.toLocaleString()} kg today vs ${pst.volume.toLocaleString()} kg last ${L.routineName(ses.routineId)}${compared ? ` · beat last time on ${beaten} of ${compared} exercises` : ''}</p>`}
+        <div class="sum-pbs">
+          <div class="sum-label">PBs hit</div>
+          ${pbs.length
+            ? pbs.map((p) => html`<div class="sum-pb">🏆 <b>${p.ex.name}</b> <span>${fmtW(p.w)} kg${p.prev ? ` (was ${fmtW(p.prev)})` : ''}</span></div>`)
+            : html`<div class="sum-none">No new PBs this time. Keep chipping away.</div>`}
+        </div>
+        <div class="dialog-actions">
+          <button class="btn ghost" onClick=${() => onOpen(ses.id)}>View workout</button>
+          <button class="btn primary" onClick=${onClose}>Done</button>
+        </div>
+      </div>
+    </div>`;
 }

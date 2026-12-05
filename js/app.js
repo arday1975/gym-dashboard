@@ -2,7 +2,7 @@ import { html, render, useState, useEffect } from '../vendor/preact-htm.js';
 import * as store from './store.js';
 import * as L from './logic.js';
 import { Icon, DialogHost, ToastHost, confirmDialog, toast } from './ui.js';
-import { WorkoutScreen, RestTimer } from './workout.js';
+import { WorkoutScreen, RestTimer, WorkoutSummary } from './workout.js';
 import { LibraryTab } from './library.js';
 import { ProgressTab, ExerciseProgress } from './progress.js';
 import { HealthCards, HealthSettings } from './health.js';
@@ -20,6 +20,8 @@ function App() {
   const [tab, setTab] = useState(() => sessionStorage.getItem('gym.tab') || 'today');
   const [openSession, setOpenSession] = useState(null);
   const [exDetail, setExDetail] = useState(null);
+  const [summary, setSummary] = useState(null);
+  useEffect(() => { const f = (e) => setSummary(e.detail); window.addEventListener('workout-summary', f); return () => window.removeEventListener('workout-summary', f); }, []);
   useEffect(() => { const f = (e) => setExDetail(e.detail); window.addEventListener('open-exercise', f); return () => window.removeEventListener('open-exercise', f); }, []);
   useEffect(() => { store.initAuth().finally(() => setReady(true)); }, []);
   useEffect(() => { try { sessionStorage.setItem('gym.tab', tab); } catch {} }, [tab]);
@@ -56,6 +58,7 @@ function App() {
       </nav>
       ${openSession && html`<${WorkoutScreen} sessionId=${openSession} onClose=${() => setOpenSession(null)} />`}
       ${exDetail && html`<${ExerciseProgress} id=${exDetail} onClose=${() => setExDetail(null)} />`}
+      ${summary && html`<${WorkoutSummary} sessionId=${summary} onClose=${() => setSummary(null)} onOpen=${(id) => { setSummary(null); setOpenSession(id); }} />`}
       <${DialogHost} />
       <${ToastHost} />
     </div>`;
@@ -360,7 +363,7 @@ function SettingsTab() {
         ${!store.DEMO && html`<button class="btn outline" onClick=${async () => { if (await confirmDialog({ title: 'Sign out?', message: 'Your data stays safe online. Sign back in any time.', ok: 'Sign out' })) store.signOut(); }}>Sign out</button>`}
       </div>
 
-      <p class="hint center">Gym Dashboard · v3</p>
+      <p class="hint center">Gym Dashboard · v4</p>
     </div>`;
 }
 

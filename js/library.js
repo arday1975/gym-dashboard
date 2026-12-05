@@ -192,7 +192,7 @@ export function ExerciseEditor({ id, onClose, onCreated, initialName = '' }) {
 }
 
 // ---------- exercise picker ----------
-export function ExercisePicker({ title, exclude = [], onPick, onClose }) {
+export function ExercisePicker({ title, exclude = [], onPick, onClose, firstMuscle }) {
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
   const list = L.exercises().filter((e) => !exclude.includes(e.id) && e.name.toLowerCase().includes(q.toLowerCase()));
@@ -202,8 +202,8 @@ export function ExercisePicker({ title, exclude = [], onPick, onClose }) {
     <${Sheet} title=${title} onClose=${onClose} cls="over">
       <div class="search"><${Icon} name="search" size=${18} /><input autofocus placeholder="Search" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
       <button class="btn wide outline" onClick=${() => setCreating(true)}><${Icon} name="plus" /> Create “${q || 'new exercise'}”</button>
-      ${MUSCLES.filter((m) => byMuscle[m]).map((m) => html`
-        <div class="group-label">${m}</div>
+      ${[...MUSCLES.filter((m) => m === firstMuscle), ...MUSCLES.filter((m) => m !== firstMuscle)].filter((m) => byMuscle[m]).map((m) => html`
+        <div class="group-label">${m}${m === firstMuscle ? ' · same muscle' : ''}</div>
         <div class="list">
           ${byMuscle[m].map((e) => html`
             <button class="row" key=${e.id} onClick=${() => onPick(e)}>

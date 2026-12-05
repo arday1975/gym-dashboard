@@ -24,6 +24,7 @@ const P = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
   note: 'M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h6',
   chart: 'M4 4v16h16M8 15l3-4 3 2 5-6',
+  swap: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
   flame: 'M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-2 2-2 5-2 8 0 4 3 7 7 7z',
 };
 export const Icon = ({ name, size = 22, stroke = 2, cls = '' }) => html`

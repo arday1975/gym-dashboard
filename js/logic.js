@@ -137,3 +137,71 @@ export function sessionStats(ses) {
 
 export const routineName = (id) => (id === 'rest' ? 'Rest' : routine(id)?.name || 'Workout');
 export const routineColor = (id) => (id === 'rest' ? 'var(--muted)' : routine(id)?.color || 'var(--accent)');
+
+// ---------- Update 4: "beat last time" targets ----------
+// The next step up from a set: +1 rep, or more weight once you're at the top of the rep range.
+export const weightStep = (w) => (w < 20 ? 1 : 2.5);
+export function targetFor(ex, prev) {
+  if (!prev) return null;
+  const w = num(prev.w);
+  if (w == null) return null;
+  const uni = ex.unilateral;
+  const reps = setReps(prev, uni);
+  if (!reps) return null;
+  if (ex.repMax && reps >= ex.repMax) {
+    const nw = Math.round((w + weightStep(w)) * 100) / 100;
+    const r = ex.repMin || reps;
+    return { w: nw, r, rL: r, rR: r, heavier: true };
+  }
+  if (uni) {
+    const want = reps + 1;
+    return { w, rL: Math.max(num(prev.rL) || 0, want), rR: Math.max(num(prev.rR) || 0, want), r: want, heavier: false };
+  }
+  return { w, r: reps + 1, heavier: false };
+}
+// baseline "set" from the starting numbers, used before an exercise has history
+export const startingSet = (ex) => ({ w: ex.startWeight, r: ex.startReps, rL: ex.startL ?? ex.startReps, rR: ex.startR ?? ex.startReps });
+
+// ---------- Update 4: stall detector ----------
+// Stalled = no new best (more top weight, or more reps at the same top weight) for 3+ weeks,
+// while still training it (2+ sessions since the last best, last one within 4 weeks).
+export const STALL_DAYS = 21;
+export function stallInfo(ex, today = todayStr()) {
+  const uni = ex.unilateral;
+  let bestW = num(ex.startWeight) || 0;
+  let bestR = uni ? Math.min(ex.startL ?? ex.startReps ?? 0, ex.startR ?? ex.startReps ?? 0) : ex.startReps ?? 0;
+  let since = null, after = 0, lastDate = null, first = null, lastTop = null;
+  for (const ses of doneSessions()) {
+    if (ses.date > today) continue;
+    const e = ses.entries?.find((x) => x.exerciseId === ex.id);
+    const sets = (e?.sets || []).filter((s) => s.done && num(s.w) != null);
+    if (!sets.length) continue;
+    const top = Math.max(...sets.map((s) => num(s.w) || 0));
+    const reps = Math.max(...sets.filter((s) => (num(s.w) || 0) === top).map((s) => setReps(s, uni)));
+    if (!first) first = ses.date;
+    lastDate = ses.date; lastTop = top;
+    if (top > bestW || (top === bestW && reps > bestR)) { bestW = top; bestR = reps; since = ses.date; after = 0; }
+    else after++;
+  }
+  if (!lastDate) return null;
+  const from = since || first;
+  const days = daysBetween(from, today);
+  const stalled = days >= STALL_DAYS && after >= 2 && daysBetween(lastDate, today) <= 28;
+  if (!stalled) return null;
+  const w = lastTop || bestW;
+  const drop = Math.round(w * 0.9 * 2) / 2;
+  return { since: from, weeks: Math.floor(days / 7), bestW, bestR, drop, sessions: after };
+}
+export const stalledExercises = () => exercises().map((ex) => ({ ex, info: stallInfo(ex) })).filter((x) => x.info);
+export const stallTips = (ex, info) => [
+  `Drop to ${info.drop} kg (about 10% lighter) and build back up. You'll usually pass your old best within a few weeks.`,
+  `Change the rep range, e.g. ${ex.repMax >= 10 ? '6–8' : `${(ex.repMax || 8) + 2}–${(ex.repMax || 8) + 4}`} reps for a block.`,
+  `Swap it for a similar ${ex.muscle ? ex.muscle.toLowerCase() + ' ' : ''}exercise for a few weeks.`,
+];
+
+// ---------- Update 4: workout summary ----------
+export function previousOfRoutine(ses) {
+  const list = doneSessions().filter((s) => s.id !== ses.id && s.routineId === ses.routineId &&
+    (s.date < ses.date || (s.date === ses.date && (s.startedAt || 0) < (ses.startedAt || 0))));
+  return list[list.length - 1] || null;
+}

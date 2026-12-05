@@ -37,7 +37,7 @@ A personal fitness PWA for one user. It uses a dark gym style and is built mainl
 - Open issue at handover: kcal arrived as 0. This is likely Cronometer's Health permissions or Cronometer not having synced yet.
 
 ## Status
-Stages 1–3 are done and working: gym tracker, progress/PBs/bodyweight, and health sync.
+Stages 1–4 are done and working: gym tracker, progress/PBs/bodyweight, health sync, and Update 4 (targets, stall detector, workout summary, swap, bulk/cut goal — goal stored in settings as `bwGoal`).
 
 ## Next: Update 4 (the owner picked these 5 features)
 1. **"Beat last time" targets.** Each set shows the number to beat, e.g. "59kg × 6 to beat last week" (+1 rep, or +weight once at the top of the rep range).
