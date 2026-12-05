@@ -37,7 +37,7 @@ export function schedule() {
       for (const ses of list) {
         // find the logged routine at/after the current position and move past it
         let k = -1;
-        for (let step = 0; step < n; step++) if (cycle[(idx + step) % n] === ses.routineId) { k = idx + step; break; }
+        for (let step = 0; step < n; step++) if (cycle[(idx + step) % n] === (ses.countsAs || ses.routineId)) { k = idx + step; break; }
         if (k >= 0) idx = (k + 1) % n;
       }
     } else if (skips.has(d)) {
@@ -115,10 +115,12 @@ export function newEntry(ex) {
   return { exerciseId: ex.id, sets };
 }
 
-export function startSession(routineId, date = todayStr()) {
+// countsAs: do a different workout but have it fill this cycle slot (e.g. Upper instead of Push),
+// so the rest of the schedule carries on unchanged.
+export function startSession(routineId, date = todayStr(), countsAs = null) {
   const rt = routine(routineId);
   const entries = (rt?.exerciseIds || []).map((id) => exercise(id)).filter(Boolean).map(newEntry);
-  return store.put('session', { date, routineId, status: 'active', startedAt: Date.now(), finishedAt: null, notes: '', entries });
+  return store.put('session', { date, routineId, ...(countsAs && countsAs !== routineId ? { countsAs } : {}), status: 'active', startedAt: Date.now(), finishedAt: null, notes: '', entries });
 }
 
 export function sessionStats(ses) {

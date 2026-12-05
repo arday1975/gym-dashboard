@@ -148,7 +148,7 @@ export function WorkoutScreen({ sessionId, onClose }) {
         <button class="icon-btn" onClick=${onClose} aria-label="Minimise"><${Icon} name="down" /></button>
         <div class="wh-title">
           <h2>${rt?.name || 'Workout'}</h2>
-          <div class="wh-sub">${editing ? niceDateLong(ses.date) : html`<span class="mono">${elapsed}</span> · ${stats.sets}/${totalSets} sets`}</div>
+          <div class="wh-sub">${editing ? niceDateLong(ses.date) : html`<span class="mono">${elapsed}</span> · ${stats.sets}/${totalSets} sets`}${ses.countsAs ? ` · instead of ${L.routineName(ses.countsAs)}` : ''}</div>
         </div>
         ${editing
           ? html`<button class="btn small" onClick=${onClose}>Done</button>`

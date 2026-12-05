@@ -161,6 +161,11 @@ function TodayTab({ open }) {
               ${!active && html`<button class="btn ghost" onClick=${() => { sch.skippedToday ? L.unskipToday() : L.skipToday(); }}>
                 <${Icon} name="skip" size=${18} /> ${sch.skippedToday ? 'Undo skip' : 'Skip'}</button>`}
             </div>
+            ${!active && !sch.skippedToday && html`<button class="link small swap-day" onClick=${async () => {
+                const rid = await pickRoutine(`Do instead of ${L.routineName(plan)}`, plan); if (!rid) return;
+                const s = L.startSession(rid, today, plan); open(s.id);
+                toast(`${L.routineName(rid)} today, counted as ${L.routineName(plan)}. Schedule stays the same.`, 'good');
+              }}><${Icon} name="swap" size=${16} /> Do a different workout today</button>`}
           </div>`}
 
       <button class="link small" onClick=${() => setChanging(!changing)}>${changing ? 'Cancel' : 'Not right? Change today’s workout'}</button>
@@ -295,8 +300,8 @@ function PlannedDay({ id }) {
 }
 
 // simple routine chooser using the dialog host
-async function pickRoutine() {
-  const rts = L.routines();
+async function pickRoutine(title = 'Which workout?', excludeId = null) {
+  const rts = L.routines().filter((r) => r.id !== excludeId);
   return new Promise((resolve) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -304,7 +309,7 @@ async function pickRoutine() {
     render(html`
       <div class="dialog-backdrop" onClick=${() => close(null)}>
         <div class="dialog" onClick=${(e) => e.stopPropagation()}>
-          <h3>Which workout?</h3>
+          <h3>${title}</h3>
           <div class="chips-wrap">${rts.map((r) => html`<button class="chip big" style=${{ borderColor: r.color }} onClick=${() => close(r.id)}>${r.name}</button>`)}</div>
           <div class="dialog-actions"><button class="btn ghost" onClick=${() => close(null)}>Cancel</button></div>
         </div>

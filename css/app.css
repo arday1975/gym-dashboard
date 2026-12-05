@@ -437,3 +437,4 @@ h1 { font-family: var(--display); font-weight: 800; font-size: 40px; line-height
 .goal-nums b { color: var(--text); font-size: 15px; }
 .goal-tip { margin-top: 6px; font-size: 13.5px; }
 .goal-actions { justify-content: flex-end; margin-top: 12px; }
+.swap-day { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }

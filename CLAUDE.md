@@ -22,6 +22,7 @@ A personal fitness PWA for one user. It uses a dark gym style and is built mainl
 ## Training rules (the owner's choices)
 - Cycle: Push, Pull, Legs, Rest, Upper, Lower, Rest. Push falls on Friday. Rest days advance by themselves. A training day advances only when it is logged or skipped, so a missed day shifts the schedule. The anchor is stored in settings.
 - Upper/Lower are **free sessions**: exercises are picked on the day.
+- "Do a different workout today" logs a session with `countsAs: <planned routine>` so it fills that cycle slot and the schedule is unchanged.
 - 2 working sets per exercise. Rest timer is 3 minutes. RIR is logged. Single-arm exercises log L/R reps separately. Weights are in kg.
 - **PB = heaviest weight for 5+ reps.** On single-arm exercises the weaker side counts. Starting numbers are the baseline. e1RM uses the Epley formula.
 - Starting exercises/routines are in `js/seed.js`.
