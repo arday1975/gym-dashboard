@@ -144,7 +144,7 @@ export function ExerciseProgress({ id, onClose }) {
   const pbIdx = shown.map((h, i) => (h.isPB ? i : -1)).filter((i) => i >= 0);
 
   return html`
-    <${Sheet} title=${ex.name} onClose=${onClose} cls="over" right=${html`<button class="icon-btn" onClick=${() => setEditing(true)} aria-label="Edit exercise"><${Icon} name="edit" /></button>`}>
+    <${Sheet} title=${ex.name} onClose=${onClose} cls="over" after=${editing && html`<${ExerciseEditor} cls="over" id=${ex.id} onClose=${() => setEditing(false)} />`} right=${html`<button class="icon-btn" onClick=${() => setEditing(true)} aria-label="Edit exercise"><${Icon} name="edit" /></button>`}>
       <div class="tiles">
         <div class="tile gold"><span>PB (${PB_MIN_REPS}+ reps)</span><b>${pb ? fmtW(pb.w) : '–'}<small>kg</small></b>
           <em>${pb?.set ? `× ${ex.unilateral ? `${pb.set.rL}L/${pb.set.rR}R` : pb.set.r} · ${niceDate(pb.date)}` : pb ? 'starting point' : 'not set yet'}</em></div>
@@ -181,7 +181,6 @@ export function ExerciseProgress({ id, onClose }) {
             <span class="hist-e1">${fmtW(Math.round(h.e1rm))}<small>e1RM</small></span>
           </div>`)}
       </div>
-      ${editing && html`<${ExerciseEditor} id=${ex.id} onClose=${() => setEditing(false)} />`}
     <//>`;
 }
 

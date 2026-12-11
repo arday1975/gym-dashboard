@@ -113,7 +113,7 @@ function RoutineEditor({ id, onClose }) {
     store.remove(id); onClose();
   };
   return html`
-    <${Sheet} title="Routine" onClose=${onClose}>
+    <${Sheet} title="Routine" onClose=${onClose} after=${picking && html`<${ExercisePicker} title="Add to ${r.name}" exclude=${ids} onPick=${(ex) => { save({ exerciseIds: [...ids, ex.id] }); setPicking(false); }} onClose=${() => setPicking(false)} />`}>
       <label class="field"><span>Name</span><input value=${r.name} onInput=${(e) => save({ name: e.target.value })} /></label>
       <div class="field"><span>Colour</span>
         <div class="swatches">${COLORS.map((c) => html`<button class=${'sw' + (r.color === c ? ' on' : '')} style=${{ background: c }} onClick=${() => save({ color: c })} aria-label="colour"></button>`)}</div>
@@ -135,12 +135,11 @@ function RoutineEditor({ id, onClose }) {
           <button class="row add" onClick=${() => setPicking(true)}><${Icon} name="plus" /> <span class="row-main"><b>Add exercise</b></span></button>
         </div>`}
       <button class="btn wide ghost danger-text" onClick=${del}><${Icon} name="trash" size=${18} /> Delete routine</button>
-      ${picking && html`<${ExercisePicker} title="Add to ${r.name}" exclude=${ids} onPick=${(ex) => { save({ exerciseIds: [...ids, ex.id] }); setPicking(false); }} onClose=${() => setPicking(false)} />`}
     <//>`;
 }
 
 // ---------- exercise editor ----------
-export function ExerciseEditor({ id, onClose, onCreated, initialName = '' }) {
+export function ExerciseEditor({ id, onClose, onCreated, initialName = '', cls = '' }) {
   const existing = id ? store.get(id) : null;
   const [f, setF] = useState(() => existing ? { ...existing } : {
     name: initialName, muscle: 'Chest', unilateral: false, repMin: 6, repMax: 8, sets: 2, startWeight: '', startReps: 8, startL: null, startR: null,
@@ -164,10 +163,10 @@ export function ExerciseEditor({ id, onClose, onCreated, initialName = '' }) {
     onClose();
   };
   return html`
-    <${Sheet} title=${existing ? 'Edit exercise' : 'New exercise'} onClose=${onClose} right=${html`<button class="btn small primary" onClick=${save}>Save</button>`}>
+    <${Sheet} cls=${cls} title=${existing ? 'Edit exercise' : 'New exercise'} onClose=${onClose} right=${html`<button class="btn small primary" onClick=${save}>Save</button>`}>
       <label class="field"><span>Name</span><input value=${f.name} placeholder="e.g. Cable Fly" onInput=${(e) => set('name', e.target.value)} /></label>
       <label class="field"><span>Muscle group</span>
-        <select value=${f.muscle} onChange=${(e) => set('muscle', e.target.value)}>${MUSCLES.map((m) => html`<option>${m}</option>`)}</select>
+        <select value=${f.muscle} onChange=${(e) => set('muscle', e.target.value)}>${MUSCLES.map((m) => html`<option value=${m} selected=${m === f.muscle}>${m}</option>`)}</select>
       </label>
       <label class="toggle-row">
         <span><b>Single-arm / single-leg</b><small>Log left and right reps separately</small></span>
@@ -198,6 +197,8 @@ export function ExercisePicker({ title, exclude = [], onPick, onClose, firstMusc
   const list = L.exercises().filter((e) => !exclude.includes(e.id) && e.name.toLowerCase().includes(q.toLowerCase()));
   const byMuscle = {};
   list.forEach((e) => (byMuscle[e.muscle || 'Other'] ||= []).push(e));
+  // Shown instead of the list (not inside it): on iPhone a form opened inside the scrolling list gets hidden.
+  if (creating) return html`<${ExerciseEditor} cls="over" initialName=${q} onClose=${() => setCreating(false)} onCreated=${(ex) => onPick(ex)} />`;
   return html`
     <${Sheet} title=${title} onClose=${onClose} cls="over">
       <div class="search"><${Icon} name="search" size=${18} /><input autofocus placeholder="Search" value=${q} onInput=${(e) => setQ(e.target.value)} /></div>
@@ -211,6 +212,5 @@ export function ExercisePicker({ title, exclude = [], onPick, onClose, firstMusc
               <${Icon} name="plus" size=${18} />
             </button>`)}
         </div>`)}
-      ${creating && html`<${ExerciseEditor} initialName=${q} onClose=${() => setCreating(false)} onCreated=${(ex) => onPick(ex)} />`}
     <//>`;
 }

@@ -32,7 +32,8 @@ export const Icon = ({ name, size = 22, stroke = 2, cls = '' }) => html`
     stroke-width=${stroke} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${P[name]} /></svg>`;
 
 // ---------- full-screen sheet ----------
-export const Sheet = ({ title, onClose, right, children, cls = '' }) => html`
+// `after` renders outside the scrolling body: iPhone hides fixed screens opened inside a scrolling area.
+export const Sheet = ({ title, onClose, right, children, cls = '', after = null }) => html`
   <div class=${'sheet ' + cls}>
     <header class="sheet-head">
       <button class="icon-btn" onClick=${onClose} aria-label="Back"><${Icon} name="left" /></button>
@@ -40,6 +41,7 @@ export const Sheet = ({ title, onClose, right, children, cls = '' }) => html`
       <div class="sheet-right">${right}</div>
     </header>
     <div class="sheet-body">${children}</div>
+    ${after}
   </div>`;
 
 // ---------- confirm dialog (promise based) ----------
