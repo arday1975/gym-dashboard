@@ -51,3 +51,15 @@ export const SEED_ROUTINES = [
 export const SEED_CYCLE = ['rt_push', 'rt_pull', 'rt_legs', 'rest', 'rt_upper', 'rt_lower', 'rest'];
 
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs', 'Other'];
+
+// Turns whatever is stored ("shoulder", " Shoulders", "delts"…) into one of MUSCLES, so no exercise is ever hidden.
+const ALIASES = { shoulder: 'Shoulders', delt: 'Shoulders', lat: 'Back', row: 'Back', pec: 'Chest', bicep: 'Biceps', tricep: 'Triceps',
+  quad: 'Quads', leg: 'Quads', hamstring: 'Hamstrings', glute: 'Glutes', calf: 'Calves', calves: 'Calves', ab: 'Abs', core: 'Abs' };
+export function normMuscle(m) {
+  const k = String(m || '').trim().toLowerCase();
+  if (!k) return 'Other';
+  const exact = MUSCLES.find((x) => x.toLowerCase() === k);
+  if (exact) return exact;
+  for (const [a, v] of Object.entries(ALIASES)) if (k.startsWith(a)) return v;
+  return MUSCLES.find((x) => x.toLowerCase().startsWith(k.slice(0, 4))) || 'Other';
+}

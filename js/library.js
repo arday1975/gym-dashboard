@@ -2,7 +2,7 @@
 import { html, useState } from '../vendor/preact-htm.js';
 import * as store from './store.js';
 import * as L from './logic.js';
-import { MUSCLES } from './seed.js';
+import { MUSCLES, normMuscle } from './seed.js';
 import { Icon, Sheet, confirmDialog, toast } from './ui.js';
 import { fmtW } from './util.js';
 
@@ -17,7 +17,7 @@ export function LibraryTab() {
 
   const exs = L.exercises().filter((e) => e.name.toLowerCase().includes(q.toLowerCase()));
   const byMuscle = {};
-  exs.forEach((e) => (byMuscle[e.muscle || 'Other'] ||= []).push(e));
+  exs.forEach((e) => (byMuscle[normMuscle(e.muscle)] ||= []).push(e));
 
   return html`
     <div class="page">
@@ -141,7 +141,7 @@ function RoutineEditor({ id, onClose }) {
 // ---------- exercise editor ----------
 export function ExerciseEditor({ id, onClose, onCreated, initialName = '', cls = '' }) {
   const existing = id ? store.get(id) : null;
-  const [f, setF] = useState(() => existing ? { ...existing } : {
+  const [f, setF] = useState(() => existing ? { ...existing, muscle: normMuscle(existing.muscle) } : {
     name: initialName, muscle: 'Chest', unilateral: false, repMin: 6, repMax: 8, sets: 2, startWeight: '', startReps: 8, startL: null, startR: null,
   });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
@@ -165,9 +165,10 @@ export function ExerciseEditor({ id, onClose, onCreated, initialName = '', cls =
   return html`
     <${Sheet} cls=${cls} title=${existing ? 'Edit exercise' : 'New exercise'} onClose=${onClose} right=${html`<button class="btn small primary" onClick=${save}>Save</button>`}>
       <label class="field"><span>Name</span><input value=${f.name} placeholder="e.g. Cable Fly" onInput=${(e) => set('name', e.target.value)} /></label>
-      <label class="field"><span>Muscle group</span>
-        <select value=${f.muscle} onChange=${(e) => set('muscle', e.target.value)}>${MUSCLES.map((m) => html`<option value=${m} selected=${m === f.muscle}>${m}</option>`)}</select>
-      </label>
+      <div class="field"><span>Muscle group</span>
+        <div class="chips-wrap">${MUSCLES.map((m) => html`
+          <button type="button" key=${m} class=${'chip' + (m === f.muscle ? ' strong' : '')} onClick=${() => set('muscle', m)}>${m}</button>`)}</div>
+      </div>
       <label class="toggle-row">
         <span><b>Single-arm / single-leg</b><small>Log left and right reps separately</small></span>
         <input type="checkbox" checked=${f.unilateral} onChange=${(e) => set('unilateral', e.target.checked)} />
@@ -192,11 +193,12 @@ export function ExerciseEditor({ id, onClose, onCreated, initialName = '', cls =
 
 // ---------- exercise picker ----------
 export function ExercisePicker({ title, exclude = [], onPick, onClose, firstMuscle }) {
+  if (firstMuscle) firstMuscle = normMuscle(firstMuscle);
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState(false);
   const list = L.exercises().filter((e) => !exclude.includes(e.id) && e.name.toLowerCase().includes(q.toLowerCase()));
   const byMuscle = {};
-  list.forEach((e) => (byMuscle[e.muscle || 'Other'] ||= []).push(e));
+  list.forEach((e) => (byMuscle[normMuscle(e.muscle)] ||= []).push(e));
   // Shown instead of the list (not inside it): on iPhone a form opened inside the scrolling list gets hidden.
   if (creating) return html`<${ExerciseEditor} cls="over" initialName=${q} onClose=${() => setCreating(false)} onCreated=${(ex) => onPick(ex)} />`;
   return html`

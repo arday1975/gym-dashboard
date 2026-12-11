@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef } from '../vendor/preact-htm.js';
 import * as store from './store.js';
 import * as L from './logic.js';
-import { MUSCLES } from './seed.js';
+import { MUSCLES, normMuscle } from './seed.js';
 import { Icon, Sheet, confirmDialog, toast } from './ui.js';
 import { ExerciseEditor } from './library.js';
 import { todayStr, addDays, parseDate, dateStr, niceDate, relDay, fmtW, fmtSet, num, setReps, e1rm, daysBetween } from './util.js';
@@ -197,7 +197,7 @@ function weekVolume(start) {
       const ex = L.exercise(e.exerciseId); if (!ex) continue;
       for (const s of e.sets || []) {
         if (!s.done) continue;
-        const m = ex.muscle || 'Other';
+        const m = normMuscle(ex.muscle);
         sets[m] = (sets[m] || 0) + 1;
         out.sets++;
         out.kg += (num(s.w) || 0) * repsTotal(s, ex.unilateral);
